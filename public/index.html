@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>🎥 VideoCall Pro - Interactive Video Calling</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --primary-color: #667eea;
+      --secondary-color: #764ba2;
+      --success-color: #4facfe;
+      --danger-color: #f093fb;
+      --warning-color: #f6d365;
+      --dark-bg: #1a1a2e;
+      --dark-card: #16213e;
+      --dark-text: #e94560;
+      --light-bg: #f8f9ff;
+      --light-card: #ffffff;
+      --light-text: #2d3748;
+      --shadow: 0 10px 30px rgba(0,0,0,0.1);
+      --shadow-hover: 0 20px 40px rgba(0,0,0,0.15);
+      --border-radius: 16px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, var(--light-bg) 0%, #e3f2fd 100%);
+      min-height: 100vh;
+      transition: var(--transition);
+      overflow-x: hidden;
+    }
+
+    body.dark-mode {
+      background: linear-gradient(135deg, var(--dark-bg) 0%, #0f3460 100%);
+      color: var(--dark-text);
+    }
+
+    .watermark {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 1000;
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--primary-color);
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+    }
+
+    body.dark-mode .watermark {
+      background: rgba(0,0,0,0.2);
+      color: var(--dark-text);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 1000;
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      border: none;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: var(--primary-color);
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.1);
+      box-shadow: var(--shadow-hover);
+    }
+
+    body.dark-mode .theme-toggle {
+      background: rgba(0,0,0,0.2);
+      color: var(--dark-text);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 100px 20px 20px;
+      position: relative;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      position: relative;
+    }
+
+    .header h1 {
+      font-size: 3rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+      animation: fadeInUp 0.8s ease-out;
+    }
+
+    .header p {
+      font-size: 1.2rem;
+      color: #666;
+      opacity: 0.8;
+      animation: fadeInUp 0.8s ease-out 0.2s both;
+    }
+
+    body.dark-mode .header p {
+      color: #ccc;
+    }
+
+    .status-card {
+      background: var(--light-card);
+      backdrop-filter: blur(20px);
+      border-radius: var(--border-radius);
+      padding: 20px;
+      margin-bottom: 30px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.2);
+      transition: var(--transition);
+      animation: fadeInUp 0.8s ease-out 0.4s both;
+    }
+
+    body.dark-mode .status-card {
+      background: var(--dark-card);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .status {
+      text-align: center;
+      padding: 15px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 1.1rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .status::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    .status.connected::before,
+    .status.calling::before {
+      left: 100%;
+    }
+
+    .status.connected {
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: white;
+      box-shadow: 0 8px 25px rgba(79, 172, 254, 0.3);
+    }
+
+    .status.disconnected {
+      background: linear-gradient(135deg, #ff9a9e, #fecfef);
+      color: #721c24;
+      box-shadow: 0 8px 25px rgba(255, 154, 158, 0.3);
+    }
+
+    .status.calling {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    }
+
+    .video-section {
+      background: var(--light-card);
+      backdrop-filter: blur(20px);
+      border-radius: var(--border-radius);
+      padding: 30px;
+      margin-bottom: 30px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.2);
+      animation: fadeInUp 0.8s ease-out 0.6s both;
+    }
+
+    body.dark-mode .video-section {
+      background: var(--dark-card);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .video-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-bottom: 30px;
+    }
+
+    .video-wrapper {
+      position: relative;
+      border-radius: var(--border-radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+      background: #000;
+    }
+
+    .video-wrapper:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    video {
+      width: 100%;
+      height: 300px;
+      object-fit: cover;
+      border-radius: var(--border-radius);
+      transition: var(--transition);
+    }
+
+    .video-label {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(10px);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.2);
+      z-index: 10;
+    }
+
+    .video-overlay {
+      position: absolute;
+      bottom: 15px;
+      right: 15px;
+      display: flex;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .video-indicator {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
+      animation: pulse 2s infinite;
+    }
+
+    .video-indicator.muted {
+      background: #ef4444;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+    }
+
+    .controls-section {
+      background: var(--light-card);
+      backdrop-filter: blur(20px);
+      border-radius: var(--border-radius);
+      padding: 30px;
+      margin-bottom: 30px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.2);
+      animation: fadeInUp 0.8s ease-out 0.8s both;
+    }
+
+    body.dark-mode .controls-section {
+      background: var(--dark-card);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 15px 30px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.2);
+      min-width: 140px;
+    }
+
+    button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    button:hover::before {
+      left: 100%;
+    }
+
+    button:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    button:active {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: white;
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: white;
+      box-shadow: 0 8px 25px rgba(79, 172, 254, 0.3);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #ff9a9e, #fecfef);
+      color: #721c24;
+      box-shadow: 0 8px 25px rgba(255, 154, 158, 0.3);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-warning {
+      background: linear-gradient(135deg, #f6d365, #fda085);
+      color: #212529;
+      box-shadow: 0 8px 25px rgba(246, 211, 101, 0.3);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 30px;
+    }
+
+    .chat-section {
+      background: var(--light-card);
+      backdrop-filter: blur(20px);
+      border-radius: var(--border-radius);
+      padding: 25px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.2);
+      display: flex;
+      flex-direction: column;
+      height: 500px;
+      animation: fadeInUp 0.8s ease-out 1s both;
+    }
+
+    body.dark-mode .chat-section {
+      background: var(--dark-card);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .chat-header {
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: var(--primary-color);
+      font-size: 1.3rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      border-radius: 12px;
+      padding: 15px;
+      background: rgba(255,255,255,0.5);
+      margin-bottom: 20px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    body.dark-mode .chat-messages {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .message {
+      margin-bottom: 15px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      animation: slideIn 0.3s ease-out;
+      position: relative;
+    }
+
+    .message.own {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: white;
+      margin-left: 30px;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .message.other {
+      background: rgba(255,255,255,0.8);
+      color: #333;
+      margin-right: 30px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    body.dark-mode .message.other {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+
+    .message.system {
+      background: linear-gradient(135deg, #f6d365, #fda085);
+      color: #212529;
+      text-align: center;
+      margin: 0 20px;
+      font-style: italic;
+    }
+
+    .message-info {
+      font-size: 11px;
+      opacity: 0.8;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .chat-input-container {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+
+    .chat-input {
+      flex: 1;
+      padding: 15px 20px;
+      border: 2px solid rgba(102, 126, 234, 0.2);
+      border-radius: 25px;
+      font-size: 14px;
+      background: rgba(255,255,255,0.8);
+      backdrop-filter: blur(10px);
+      transition: var(--transition);
+      outline: none;
+    }
+
+    .chat-input:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 20px rgba(102, 126, 234, 0.2);
+    }
+
+    body.dark-mode .chat-input {
+      background: rgba(0,0,0,0.3);
+      color: white;
+      border-color: rgba(255,255,255,0.2);
+    }
+
+    .chat-input::placeholder {
+      color: #999;
+    }
+
+    body.dark-mode .chat-input::placeholder {
+      color: #666;
+    }
+
+    /* Animations */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.5;
+      }
+    }
+
+    @keyframes slideInRight {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes slideOutRight {
+      from {
+        opacity: 1;
+        transform: translateX(0);
+      }
+      to {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1024px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+      
+      .chat-section {
+        height: 400px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 80px 15px 15px;
+      }
+      
+      .header h1 {
+        font-size: 2rem;
+      }
+      
+      .video-container {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      
+      .controls {
+        gap: 15px;
+      }
+      
+      button {
+        min-width: 120px;
+        padding: 12px 24px;
+      }
+      
+      .chat-section {
+        height: 350px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .theme-toggle {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+      }
+      
+      .watermark {
+        font-size: 12px;
+        padding: 6px 12px;
+      }
+      
+      .controls {
+        flex-direction: column;
+        align-items: center;
+      }
+      
+      button {
+        width: 100%;
+        max-width: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Theme Toggle Button -->
+  <button class="theme-toggle" id="themeToggle">🌙</button>
+  
+  <!-- Watermark -->
+  <div class="watermark">VideoCall Pro v1.0</div>
+
+  <div class="container">
+    <!-- Header Section -->
+    <div class="header">
+      <h1>🎥 VideoCall Pro</h1>
+      <p>Professional Video Calling with Real-time Chat</p>
+    </div>
+    
+    <!-- Status Card -->
+    <div class="status-card">
+      <div id="status" class="status disconnected">🔴 Disconnected</div>
+    </div>
+    
+    <!-- Video Section -->
+    <div class="video-section">
+      <div class="video-container">
+        <div class="video-wrapper">
+  <video id="localVideo" autoplay playsinline muted></video>
+          <div class="video-label">📹 You</div>
+          <div class="video-overlay">
+            <div class="video-indicator" id="localVideoIndicator"></div>
+            <div class="video-indicator" id="localAudioIndicator"></div>
+          </div>
+        </div>
+        <div class="video-wrapper">
+  <video id="remoteVideo" autoplay playsinline></video>
+          <div class="video-label">👤 Remote</div>
+          <div class="video-overlay">
+            <div class="video-indicator" id="remoteVideoIndicator"></div>
+            <div class="video-indicator" id="remoteAudioIndicator"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Controls Section -->
+    <div class="controls-section">
+      <div class="controls">
+        <button id="joinBtn" class="btn-success">🚀 Join Call</button>
+        <button id="leaveBtn" class="btn-danger" disabled>📞 Leave Call</button>
+        <button id="videoToggle" class="btn-secondary" disabled>📹 Disable Video</button>
+        <button id="audioToggle" class="btn-secondary" disabled>🎤 Mute Audio</button>
+      </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="chat-section">
+        <div class="chat-header">
+          💬 Live Chat
+          <span style="font-size: 0.8rem; opacity: 0.7;">(During calls only)</span>
+        </div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <div class="chat-input-container">
+          <input type="text" id="chatInput" class="chat-input" placeholder="Type your message..." disabled>
+          <button id="sendBtn" class="btn-primary" disabled>📤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let localStream;
+    let peerConnection;
+    let isInCall = false;
+    let isVideoEnabled = true;
+    let isAudioEnabled = true;
+    let userName = `User_${Math.random().toString(36).substr(2, 9)}`;
+    let isDarkMode = false;
+    
+    const servers = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+
+    // DOM elements
+    const localVideo = document.getElementById("localVideo");
+    const remoteVideo = document.getElementById("remoteVideo");
+    const statusDiv = document.getElementById("status");
+    const joinBtn = document.getElementById("joinBtn");
+    const leaveBtn = document.getElementById("leaveBtn");
+    const videoToggle = document.getElementById("videoToggle");
+    const audioToggle = document.getElementById("audioToggle");
+    const chatMessages = document.getElementById("chatMessages");
+    const chatInput = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const themeToggle = document.getElementById("themeToggle");
+    
+    // Video indicators
+    const localVideoIndicator = document.getElementById("localVideoIndicator");
+    const localAudioIndicator = document.getElementById("localAudioIndicator");
+    const remoteVideoIndicator = document.getElementById("remoteVideoIndicator");
+    const remoteAudioIndicator = document.getElementById("remoteAudioIndicator");
+
+    // Initialize
+    initializeTheme();
+    updateStatus("🔴 Disconnected");
+    updateButtonStates();
+    updateVideoIndicators();
+
+    // Theme Management
+    function initializeTheme() {
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme) {
+        isDarkMode = savedTheme === 'dark';
+        applyTheme();
+      }
+    }
+
+    function toggleTheme() {
+      isDarkMode = !isDarkMode;
+      applyTheme();
+      localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
+    }
+
+    function applyTheme() {
+      if (isDarkMode) {
+        document.body.classList.add('dark-mode');
+        themeToggle.textContent = '☀️';
+      } else {
+        document.body.classList.remove('dark-mode');
+        themeToggle.textContent = '🌙';
+      }
+    }
+
+    // Video Indicators
+    function updateVideoIndicators() {
+      if (localStream) {
+        const videoTrack = localStream.getVideoTracks()[0];
+        const audioTrack = localStream.getAudioTracks()[0];
+        
+        if (videoTrack) {
+          localVideoIndicator.classList.toggle('muted', !videoTrack.enabled);
+        }
+        if (audioTrack) {
+          localAudioIndicator.classList.toggle('muted', !audioTrack.enabled);
+        }
+      } else {
+        localVideoIndicator.classList.add('muted');
+        localAudioIndicator.classList.add('muted');
+      }
+      
+      // Remote indicators (will be updated when remote stream is received)
+      remoteVideoIndicator.classList.add('muted');
+      remoteAudioIndicator.classList.add('muted');
+    }
+
+    // Get camera/mic
+    async function initializeMedia() {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ 
+          video: true, 
+          audio: true 
+        });
+        localVideo.srcObject = localStream;
+        updateStatus("🟢 Ready to join call");
+        joinBtn.disabled = false;
+        updateVideoIndicators();
+        
+        // Add event listeners for track changes
+        localStream.getVideoTracks()[0].addEventListener('ended', () => {
+          updateVideoIndicators();
+        });
+        localStream.getAudioTracks()[0].addEventListener('ended', () => {
+          updateVideoIndicators();
+        });
+      } catch (err) {
+        console.error("Error accessing media devices:", err);
+        updateStatus("❌ Error: Could not access camera/microphone");
+        showNotification("Please allow camera and microphone access to use this application.", "error");
+      }
+    }
+
+    // Notification System
+    function showNotification(message, type = 'info') {
+      const notification = document.createElement('div');
+      notification.className = `notification ${type}`;
+      notification.textContent = message;
+      notification.style.cssText = `
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        background: ${type === 'error' ? '#ff6b6b' : type === 'success' ? '#51cf66' : '#339af0'};
+        color: white;
+        padding: 15px 20px;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        z-index: 1001;
+        animation: slideInRight 0.3s ease-out;
+        max-width: 300px;
+        font-weight: 500;
+      `;
+      
+      document.body.appendChild(notification);
+      
+      setTimeout(() => {
+        notification.style.animation = 'slideOutRight 0.3s ease-out';
+        setTimeout(() => {
+          document.body.removeChild(notification);
+        }, 300);
+      }, 3000);
+    }
+
+    // Initialize media on page load
+    initializeMedia();
+
+    // Create PeerConnection
+    function createPeerConnection() {
+      peerConnection = new RTCPeerConnection(servers);
+      
+      if (localStream) {
+        localStream.getTracks().forEach(track => {
+          peerConnection.addTrack(track, localStream);
+        });
+      }
+
+      peerConnection.onicecandidate = e => {
+        if (e.candidate) {
+          socket.emit("ice-candidate", e.candidate);
+        }
+      };
+
+      peerConnection.ontrack = e => {
+        remoteVideo.srcObject = e.streams[0];
+        updateStatus("In call");
+      };
+
+      peerConnection.onconnectionstatechange = () => {
+        console.log("Connection state:", peerConnection.connectionState);
+        if (peerConnection.connectionState === 'disconnected' || 
+            peerConnection.connectionState === 'failed') {
+          handleCallEnd();
+        }
+      };
+    }
+
+    // Join call
+    async function joinCall() {
+      try {
+        createPeerConnection();
+        const offer = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offer);
+        socket.emit("offer", offer);
+        updateStatus("🟡 Calling...");
+        isInCall = true;
+        updateButtonStates();
+        addChatMessage("system", "🚀 You joined the call");
+        showNotification("Call initiated! Waiting for response...", "info");
+      } catch (err) {
+        console.error("Error joining call:", err);
+        updateStatus("❌ Error joining call");
+        showNotification("Failed to join call. Please try again.", "error");
+      }
+    }
+
+    // Leave call
+    function leaveCall() {
+      if (peerConnection) {
+        peerConnection.close();
+        peerConnection = null;
+      }
+      if (remoteVideo.srcObject) {
+        remoteVideo.srcObject = null;
+      }
+      isInCall = false;
+      updateStatus("🔴 Disconnected");
+      updateButtonStates();
+      updateVideoIndicators();
+      addChatMessage("system", "📞 You left the call");
+      showNotification("Call ended", "info");
+    }
+
+    // Toggle video
+    function toggleVideo() {
+      if (localStream) {
+        const videoTrack = localStream.getVideoTracks()[0];
+        if (videoTrack) {
+          videoTrack.enabled = !videoTrack.enabled;
+          isVideoEnabled = videoTrack.enabled;
+          videoToggle.textContent = isVideoEnabled ? "📹 Disable Video" : "📹 Enable Video";
+          updateVideoIndicators();
+          addChatMessage("system", `📹 Video ${isVideoEnabled ? 'enabled' : 'disabled'}`);
+          showNotification(`Video ${isVideoEnabled ? 'enabled' : 'disabled'}`, "info");
+        }
+      }
+    }
+
+    // Toggle audio
+    function toggleAudio() {
+      if (localStream) {
+        const audioTrack = localStream.getAudioTracks()[0];
+        if (audioTrack) {
+          audioTrack.enabled = !audioTrack.enabled;
+          isAudioEnabled = audioTrack.enabled;
+          audioToggle.textContent = isAudioEnabled ? "🎤 Mute Audio" : "🎤 Unmute Audio";
+          updateVideoIndicators();
+          addChatMessage("system", `🎤 Audio ${isAudioEnabled ? 'unmuted' : 'muted'}`);
+          showNotification(`Audio ${isAudioEnabled ? 'unmuted' : 'muted'}`, "info");
+        }
+      }
+    }
+
+    // Send chat message
+    function sendMessage() {
+      const message = chatInput.value.trim();
+      if (message && isInCall) {
+        socket.emit("chat-message", {
+          user: userName,
+          message: message,
+          timestamp: new Date().toISOString()
+        });
+        addChatMessage("own", message);
+        chatInput.value = "";
+      }
+    }
+
+    // Add message to chat
+    function addChatMessage(type, message, user = userName) {
+      const messageDiv = document.createElement("div");
+      messageDiv.className = `message ${type}`;
+      
+      const time = new Date().toLocaleTimeString();
+      const messageInfo = document.createElement("div");
+      messageInfo.className = "message-info";
+      messageInfo.textContent = type === "own" ? `You (${time})` : 
+                               type === "system" ? `System (${time})` : 
+                               `${user} (${time})`;
+      
+      const messageText = document.createElement("div");
+      messageText.textContent = message;
+      
+      messageDiv.appendChild(messageInfo);
+      messageDiv.appendChild(messageText);
+      chatMessages.appendChild(messageDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // Update status
+    function updateStatus(status) {
+      statusDiv.textContent = status;
+      const statusClass = status.toLowerCase()
+        .replace(/[🔴🟡🟢❌]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/[^\w-]/g, '');
+      statusDiv.className = `status ${statusClass}`;
+    }
+
+    // Update button states
+    function updateButtonStates() {
+      joinBtn.disabled = isInCall || !localStream;
+      leaveBtn.disabled = !isInCall;
+      videoToggle.disabled = !isInCall || !localStream;
+      audioToggle.disabled = !isInCall || !localStream;
+      chatInput.disabled = !isInCall;
+      sendBtn.disabled = !isInCall;
+    }
+
+    // Handle call end
+    function handleCallEnd() {
+      isInCall = false;
+      updateStatus("🔴 Call ended");
+      updateButtonStates();
+      updateVideoIndicators();
+      addChatMessage("system", "📞 Call ended");
+      showNotification("Call ended", "info");
+    }
+
+    // Event listeners
+    joinBtn.addEventListener("click", joinCall);
+    leaveBtn.addEventListener("click", leaveCall);
+    videoToggle.addEventListener("click", toggleVideo);
+    audioToggle.addEventListener("click", toggleAudio);
+    sendBtn.addEventListener("click", sendMessage);
+    themeToggle.addEventListener("click", toggleTheme);
+    
+    chatInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+        sendMessage();
+      }
+    });
+
+    // Add keyboard shortcuts
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        switch(e.key) {
+          case 'j':
+            e.preventDefault();
+            if (!joinBtn.disabled) joinCall();
+            break;
+          case 'l':
+            e.preventDefault();
+            if (!leaveBtn.disabled) leaveCall();
+            break;
+          case 'v':
+            e.preventDefault();
+            if (!videoToggle.disabled) toggleVideo();
+            break;
+          case 'm':
+            e.preventDefault();
+            if (!audioToggle.disabled) toggleAudio();
+            break;
+          case 'd':
+            e.preventDefault();
+            toggleTheme();
+            break;
+        }
+      }
+    });
+
+    // Socket event listeners
+    socket.on("offer", async (offer) => {
+      if (!isInCall) {
+        createPeerConnection();
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+        const answer = await peerConnection.createAnswer();
+        await peerConnection.setLocalDescription(answer);
+        socket.emit("answer", answer);
+        isInCall = true;
+        updateStatus("🟢 In call");
+        updateButtonStates();
+        addChatMessage("system", "🚀 You joined the call");
+        showNotification("Incoming call accepted!", "success");
+      }
+    });
+
+    socket.on("answer", async (answer) => {
+      if (peerConnection) {
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+        updateStatus("🟢 In call");
+        showNotification("Call connected!", "success");
+      }
+    });
+
+    socket.on("ice-candidate", async (candidate) => {
+      if (peerConnection) {
+        try {
+          await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+        } catch (err) {
+          console.error("Error adding ice candidate", err);
+        }
+      }
+    });
+
+    socket.on("chat-message", (data) => {
+      addChatMessage("other", data.message, data.user);
+    });
+
+    socket.on("user-joined", (data) => {
+      addChatMessage("system", `👋 ${data.user} joined the call`);
+      showNotification(`${data.user} joined the call`, "info");
+    });
+
+    socket.on("user-left", (data) => {
+      addChatMessage("system", `👋 ${data.user} left the call`);
+      showNotification(`${data.user} left the call`, "info");
+    });
+
+    socket.on("disconnect", () => {
+      updateStatus("🔴 Disconnected from server");
+      handleCallEnd();
+      showNotification("Connection lost. Please refresh the page.", "error");
+    });
+
+    // Handle page unload
+    window.addEventListener("beforeunload", () => {
+      if (isInCall) {
+        socket.emit("user-left", { user: userName });
+      }
+    });
+  </script>
+</body>
+</html>

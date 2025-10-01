@@ -1,0 +1,26 @@
+{
+  "name": "video-call-poc",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "NODE_ENV=development node server.js",
+    "build": "echo 'No build step required'",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "docker:build": "docker build -t video-call-poc .",
+    "docker:run": "docker run -p 3000:3000 video-call-poc",
+    "docker:dev": "docker-compose up --build"
+  },
+  "keywords": ["webrtc", "video-call", "chat", "socket.io", "poc"],
+  "author": "",
+  "license": "ISC",
+  "description": "A WebRTC video calling POC with chat functionality",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "socket.io": "^4.8.1"
+  }
+}
